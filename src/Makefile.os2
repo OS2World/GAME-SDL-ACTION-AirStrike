@@ -1,0 +1,53 @@
+# Makefile.os2 -- Airstrike for ArcaOS (GCC 9.2 / kLIBC)
+CC      = gcc
+CFLAGS  = -O2 -Zomf -Zmt -Wall \
+          -I. -Isprite -Isupport -Isprite_types \
+          -IC:/usr/include \
+          -DINLINE=inline -DUSE_SOUND
+LDFLAGS = -Zomf -Zmt -Zstack 512
+LIBS    = C:/usr/lib/SDL2_dll.a C:/usr/lib/SDL2_image_dll.a \
+          C:/usr/lib/SDL2_mixer_dll.a -lm
+
+TARGET  = ../airstrike.exe
+DEFFILE = air.def
+
+SRCS = airstrike.c level.c mech.c players.c sound.c sprite_types.c \
+       winds.c control.c config.c \
+       sprite/animation.c sprite/bitmask.c sprite/dirty.c \
+       sprite/global.c sprite/sdlutils.c sprite/sprite.c \
+       sprite_types/airballoon.c sprite_types/biplane.c \
+       sprite_types/bird.c sprite_types/blueplane.c \
+       sprite_types/bomb.c sprite_types/bonusmachine.c \
+       sprite_types/bouncer.c sprite_types/bullet.c \
+       sprite_types/cannon.c sprite_types/cloud.c \
+       sprite_types/dust.c sprite_types/energymeter.c \
+       sprite_types/explosions.c sprite_types/fire.c \
+       sprite_types/hangar.c sprite_types/mark.c \
+       sprite_types/message.c sprite_types/missile.c \
+       sprite_types/parachute.c sprite_types/puff.c \
+       sprite_types/smoke.c sprite_types/zeppelin.c \
+       support/console.c support/maths.c \
+       support/names.c support/text.c
+
+OBJS = $(SRCS:.c=.obj)
+
+# Core headers: any change forces a full rebuild
+HDRS = sprite/sprite.h sprite/dirty.h sprite/bitmask.h \
+       airstrike.h config.h sound.h
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS) $(DEFFILE)
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(DEFFILE) $(LIBS)
+
+%.obj: %.c $(HDRS)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+clean:
+	-del *.obj
+	-del sprite\*.obj
+	-del sprite_types\*.obj
+	-del support\*.obj
+	-del ..\airstrike.exe
+
+.PHONY: all clean
