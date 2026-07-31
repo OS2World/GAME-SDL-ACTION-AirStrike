@@ -68,6 +68,9 @@ static void setup_display_surface(void)
         ws->format->Rmask, ws->format->Gmask,
         ws->format->Bmask, ws->format->Amask);
       assert(backbuf);
+      /* Present step must copy pixels directly — alpha compositing against
+         the window surface would let stale content bleed through on OS/2. */
+      SDL_SetSurfaceBlendMode(backbuf, SDL_BLENDMODE_NONE);
       sprite_global.display = backbuf;
       dirty_set_real_screen(ws);
     }
@@ -98,9 +101,9 @@ static void toggle_fullscreen(void)
   sprite_global.window = NULL;
 
   if (displayflags & SDL_WINDOW_FULLSCREEN)
-    displayflags &= ~SDL_WINDOW_FULLSCREEN;
+    displayflags &= ~SDL_WINDOW_FULLSCREEN_DESKTOP;
   else
-    displayflags |= SDL_WINDOW_FULLSCREEN;
+    displayflags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
 
   sprite_global.window = SDL_CreateWindow(VERSIONSTRING,
     SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
@@ -122,7 +125,7 @@ static int general_setup(void)
   screen_h = cfgnum("screen.height",600);
 
   if (cfgnum("fullscreen",0) == 1)
-    displayflags |= SDL_WINDOW_FULLSCREEN;
+    displayflags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
 
   sprite_global.opt_alpha = cfgnum("alpha",0);
 
