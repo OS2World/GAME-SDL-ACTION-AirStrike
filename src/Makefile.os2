@@ -1,12 +1,12 @@
 # Makefile.os2 -- Airstrike for ArcaOS (GCC 9.2 / kLIBC)
 CC      = gcc
-CFLAGS  = -O2 -Zomf -Zmt -Wall \
+CFLAGS  = -O2 -Wall \
           -I. -Isprite -Isupport -Isprite_types \
-          -IC:/usr/include \
+          -I/@unixroot/usr/include \
           -DINLINE=inline -DUSE_SOUND
-LDFLAGS = -Zomf -Zmt -Zstack 512
-LIBS    = C:/usr/lib/SDL2_dll.a C:/usr/lib/SDL2_image_dll.a \
-          C:/usr/lib/SDL2_mixer_dll.a -lm
+LDFLAGS = -Zomf -Zhigh-mem -Zmap
+LIBS    = /@unixroot/usr/lib/SDL2_dll.a /@unixroot/usr/lib/SDL2_image_dll.a \
+          /@unixroot/usr/lib/SDL2_mixer_dll.a -lm
 
 TARGET  = ../airstrike.exe
 DEFFILE = air.def
@@ -44,10 +44,10 @@ $(TARGET): $(OBJS) $(DEFFILE)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 clean:
-	-del *.obj
-	-del sprite\*.obj
-	-del sprite_types\*.obj
-	-del support\*.obj
-	-del ..\airstrike.exe
+	-rm -f *.obj *.d
+	-rm -f sprite/*.obj sprite/*.d
+	-rm -f sprite_types/*.obj sprite_types/*.d
+	-rm -f support/*.obj support/*.d
+	-rm -f $(TARGET) airstrike.map
 
 .PHONY: all clean
