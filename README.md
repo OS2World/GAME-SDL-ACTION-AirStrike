@@ -7,7 +7,7 @@ to 5 points wins.
 Originally written by Ulf Ekström with contributions from Eero Tamminen,
 Peter Eismann, Alessandro Giusti, and others.
 
-![Airstrike ScreenShot](/doc/Airstrike.png)
+![Airstrike ScreenShot](/doc/AirStrike.png)
 
 ## Requirements
 
