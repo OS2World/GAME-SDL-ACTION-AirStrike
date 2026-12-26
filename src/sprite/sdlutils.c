@@ -1,5 +1,6 @@
+#include "../sdl3_surface_compat.h"
 #include <assert.h>
-#include <SDL2/SDL_image.h>
+#include <SDL3_image/SDL_image.h>
 #include "sprite.h"
 #include "bitmask.h"
 #include "utils.h"
@@ -11,8 +12,8 @@ static bitmask *mask_from_image_alpha(SDL_Surface *target, int threshold)
   Uint32 alpha;
   bitmask *m;
 
-  assert(target->format->Amask);
-  assert(target->format->BitsPerPixel == 32);
+  assert(SDL_GetPixelFormatDetails(target->format)->Amask);
+  assert(SDL_BITSPERPIXEL(target->format) == 32);
   m = bitmask_create(target->w,target->h);
   if (!m)
     return 0;
@@ -20,7 +21,7 @@ static bitmask *mask_from_image_alpha(SDL_Surface *target, int threshold)
     for (y = 0;y < target->h; y++)
       {
 	pixel = (Uint32 *)(target->pixels) + x + y*(target->pitch)/4;
-	alpha = (*pixel & (target->format->Amask)) >> target->format->Ashift;
+	alpha = (*pixel & (SDL_GetPixelFormatDetails(target->format)->Amask)) >> SDL_GetPixelFormatDetails(target->format)->Ashift;
 	if (alpha > (unsigned int)threshold)
 	  bitmask_setbit(m,x,y);
       }
@@ -35,10 +36,10 @@ static bitmask *mask_from_image(SDL_Surface *surface)
   SDL_Rect *r,rr;
   Uint32 colorkey;
 
-  if (surface->format->Amask)
+  if (SDL_GetPixelFormatDetails(surface->format)->Amask)
     return mask_from_image_alpha(surface,128);
 
-  colorkey = SDL_MapRGB(surface->format,MAGICPINK);
+  colorkey = SDL_MapSurfaceRGB(surface,MAGICPINK);
   assert(surface!=0);
 
   rr.x = 0;
@@ -49,7 +50,7 @@ static bitmask *mask_from_image(SDL_Surface *surface)
 
   b = bitmask_create(r->w,r->h);
   if (!b) return 0;
-  switch (surface->format->BytesPerPixel) {
+  switch (SDL_BYTESPERPIXEL(surface->format)) {
   case 1: { /* Assuming 8-bpp */
     for (j = r->y; j < r->h + r->y; j++)
       {
@@ -121,18 +122,18 @@ static void threshold_alpha(SDL_Surface *target, int threshold)
   int x,y;
   Uint32 alpha;
   
-  if (!(target->format->Amask)) return;
+  if (!(SDL_GetPixelFormatDetails(target->format)->Amask)) return;
 
-  assert(target->format->BitsPerPixel == 32);
+  assert(SDL_BITSPERPIXEL(target->format) == 32);
   for (x = 0;x < target->w;x ++)
     for (y = 0;y < target->h; y++)
       {
 	pixel = (Uint32 *)(target->pixels) + x + y*(target->pitch)/4;
-	alpha = (*pixel & (target->format->Amask)) >> target->format->Ashift;
+	alpha = (*pixel & (SDL_GetPixelFormatDetails(target->format)->Amask)) >> SDL_GetPixelFormatDetails(target->format)->Ashift;
 	if (alpha > (unsigned int )threshold)
-	  *pixel |= target->format->Amask;
+	  *pixel |= SDL_GetPixelFormatDetails(target->format)->Amask;
 	else
-	  *pixel &= ~target->format->Amask;
+	  *pixel &= ~SDL_GetPixelFormatDetails(target->format)->Amask;
       }
 }
 
@@ -165,16 +166,12 @@ int GetSubSurface(SDL_Surface *src, SDL_Rect *r,
 {
   int hasalpha;
   SDL_Surface *tmp;
-  hasalpha = src->format->Amask != 0;
+  hasalpha = SDL_GetPixelFormatDetails(src->format)->Amask != 0;
 
   if (!hasalpha)
-    CRITICAL(*dest = SDL_CreateRGBSurface(0, r->w, r->h,
-        sprite_global.display->format->BitsPerPixel,
-        sprite_global.display->format->Rmask,
-        sprite_global.display->format->Gmask,
-        sprite_global.display->format->Bmask, 0));
+    CRITICAL(*dest = SDL_CreateSurface(r->w, r->h, sprite_global.display->format));
   else
-    CRITICAL(*dest = SDL_CreateRGBSurface(0, r->w, r->h, 32,
+    CRITICAL(*dest = CompatCreateRGBSurface(0, r->w, r->h, 32,
         0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000));
 
   if (!hasalpha)
@@ -182,8 +179,8 @@ int GetSubSurface(SDL_Surface *src, SDL_Rect *r,
       SDL_BlitSurface(src,r,*dest,0);
       if (alpha_threshold >= 0)
 	{
-	  SDL_SetColorKey(*dest, SDL_TRUE,
-			  SDL_MapRGB((*dest)->format,255,0,255));
+	  SDL_SetSurfaceColorKey(*dest, true,
+			  SDL_MapSurfaceRGB((*dest),255,0,255));
 	}
       if (mask_threshold > 0)
 	CRITICAL(*mask = mask_from_image(*dest));
@@ -203,14 +200,14 @@ int GetSubSurface(SDL_Surface *src, SDL_Rect *r,
       SDL_SetSurfaceBlendMode(src, SDL_BLENDMODE_NONE);
       SDL_BlitSurface(src,r,*dest,0);
       threshold_alpha(*dest,alpha_threshold);
-      tmp = SDL_ConvertSurface(*dest, sprite_global.display->format, 0);
-      SDL_FillRect(tmp,0,SDL_MapRGB(tmp->format,255,0,255));
+      tmp = SDL_ConvertSurface(*dest, sprite_global.display->format);
+      SDL_FillSurfaceRect(tmp,0,SDL_MapSurfaceRGB(tmp,255,0,255));
       SDL_SetSurfaceBlendMode(*dest, SDL_BLENDMODE_NONE);
       SDL_BlitSurface(*dest,0,tmp,0);
-      SDL_FreeSurface(*dest);
+      SDL_DestroySurface(*dest);
       *dest = tmp;
-      SDL_SetColorKey(*dest, SDL_TRUE,
-		      SDL_MapRGB((*dest)->format,255,0,255));
+      SDL_SetSurfaceColorKey(*dest, true,
+		      SDL_MapSurfaceRGB((*dest),255,0,255));
       if (mask_threshold > 0)
 	CRITICAL(*mask = mask_from_image(*dest));
       return 0;
@@ -222,17 +219,17 @@ void sprite_background_load(const char *image, const char *mask)
   SDL_Surface *tmp;
   
   if (sprite_global.bg_image)
-    SDL_FreeSurface(sprite_global.bg_image);
+    SDL_DestroySurface(sprite_global.bg_image);
 
   CRITICAL(tmp = IMG_Load(image));
-  sprite_global.bg_image = SDL_ConvertSurface(tmp, sprite_global.display->format, 0);
-  SDL_FreeSurface(tmp);
+  sprite_global.bg_image = SDL_ConvertSurface(tmp, sprite_global.display->format);
+  SDL_DestroySurface(tmp);
 
   if (sprite_global.bg_mask)
     bitmask_free(sprite_global.bg_mask);
 
   CRITICAL(tmp = IMG_Load(mask));
   sprite_global.bg_mask = mask_from_image(tmp);
-  SDL_FreeSurface(tmp);
+  SDL_DestroySurface(tmp);
 }
 

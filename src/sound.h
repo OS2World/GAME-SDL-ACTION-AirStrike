@@ -2,8 +2,12 @@
 #define SOUND_H
 #include "config.h"
 #ifdef USE_SOUND
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_mixer.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <SDL3/SDL.h>
+#include "sdl3_mixer_compat.h"
 #include "sprite.h"
 
 typedef struct sound

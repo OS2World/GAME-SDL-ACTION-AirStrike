@@ -5,6 +5,7 @@
 #pragma comment(lib, "SDL_image.lib")
 #endif
 
+#include "sdl3_window_compat.h"
 #include <string.h>
 #include <assert.h>
 #include <stdlib.h>
@@ -45,7 +46,7 @@ static SDL_Surface *backbuf = NULL;
 static void atexit_cleanup(void)
 {
   if (backbuf)
-    SDL_FreeSurface(backbuf);
+    SDL_DestroySurface(backbuf);
   if (sprite_global.window)
     SDL_DestroyWindow(sprite_global.window);
 }
@@ -62,11 +63,8 @@ static void setup_display_surface(void)
     {
       /* Fullscreen back-buffer mode: game renders into backbuf, dirty.c
          blits it centered onto ws each frame. */
-      SDL_FillRect(ws, NULL, 0);
-      backbuf = SDL_CreateRGBSurface(0, screen_w, screen_h,
-        ws->format->BitsPerPixel,
-        ws->format->Rmask, ws->format->Gmask,
-        ws->format->Bmask, ws->format->Amask);
+      SDL_FillSurfaceRect(ws, NULL, 0);
+      backbuf = SDL_CreateSurface(screen_w, screen_h, ws->format);
       assert(backbuf);
       /* Present step must copy pixels directly — alpha compositing against
          the window surface would let stale content bleed through on OS/2. */
@@ -91,7 +89,7 @@ static void toggle_fullscreen(void)
 {
   if (backbuf)
     {
-      SDL_FreeSurface(backbuf);
+      SDL_DestroySurface(backbuf);
       backbuf = NULL;
       sprite_global.display = NULL;
       dirty_set_real_screen(NULL);
@@ -101,16 +99,13 @@ static void toggle_fullscreen(void)
   sprite_global.window = NULL;
 
   if (displayflags & SDL_WINDOW_FULLSCREEN)
-    displayflags &= ~SDL_WINDOW_FULLSCREEN_DESKTOP;
+    displayflags &= ~SDL_WINDOW_FULLSCREEN;
   else
-    displayflags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+    displayflags |= SDL_WINDOW_FULLSCREEN;
 
-  sprite_global.window = SDL_CreateWindow(VERSIONSTRING,
-    SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-    screen_w, screen_h,
-    displayflags | SDL_WINDOW_SHOWN);
+  sprite_global.window = CompatCreateWindow(VERSIONSTRING, screen_w, screen_h, 0, displayflags);
   assert(sprite_global.window);
-  SDL_ShowCursor(SDL_DISABLE);
+  SDL_HideCursor();
   setup_display_surface();
 }
 
@@ -125,20 +120,18 @@ static int general_setup(void)
   screen_h = cfgnum("screen.height",600);
 
   if (cfgnum("fullscreen",0) == 1)
-    displayflags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+    displayflags |= SDL_WINDOW_FULLSCREEN;
 
   sprite_global.opt_alpha = cfgnum("alpha",0);
 
   i = SDL_Init(SDL_INITFLAGS);
-  assert(i == 0);
+  assert(i);
 
   atexit(atexit_cleanup);
 
-  sprite_global.window = SDL_CreateWindow(VERSIONSTRING,
-    SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-    screen_w, screen_h, displayflags | SDL_WINDOW_SHOWN);
+  sprite_global.window = CompatCreateWindow(VERSIONSTRING, screen_w, screen_h, 0, displayflags);
   assert(sprite_global.window);
-  SDL_ShowCursor(SDL_DISABLE);
+  SDL_HideCursor();
   setup_display_surface();
 
   if (cfgnum("sound",0) == 1)
@@ -251,20 +244,20 @@ static int process_events(void)
 {
   SDL_Event event;
   int ret = 1;
-  while ( SDL_PollEvent(&event) >= 1 ) 
+  while ( SDL_PollEvent(&event) ) 
     {
       switch (event.type) 
 	{
-	case SDL_QUIT: 
+	case SDL_EVENT_QUIT: 
 	  ret = 0;
 	  break;
-	case SDL_KEYDOWN:
-	  switch (event.key.keysym.sym)
+	case SDL_EVENT_KEY_DOWN:
+	  switch (event.key.key)
 	    {
 	    case SDLK_ESCAPE:
 	      paused = 1 - paused;
 	      break;
-	    case SDLK_s:
+	    case SDLK_S:
 	      SDL_SaveBMP(sprite_global.display,"screenshot.bmp");
 	      break;
 	    default:
@@ -283,15 +276,15 @@ static int wait_for_key(void)
   SDL_Event event;
   while (1)
     {
-      while ( SDL_PollEvent(&event) >= 1 ) 
+      while ( SDL_PollEvent(&event) ) 
 	{
 	  switch (event.type) 
 	    {
-	    case SDL_QUIT: 
+	    case SDL_EVENT_QUIT: 
 	      exit(EXIT_SUCCESS);
 	      break;
-	    case SDL_KEYDOWN:
-	      return event.key.keysym.sym;
+	    case SDL_EVENT_KEY_DOWN:
+	      return event.key.key;
 	      break;
 	    default:
 	      break;
@@ -712,11 +705,7 @@ void saveanimframe()
   r.h = 96;
   if (!img)
     {
-      img = SDL_CreateRGBSurface(0, r.w, r.h,
-        sprite_global.display->format->BitsPerPixel,
-        sprite_global.display->format->Rmask,
-        sprite_global.display->format->Gmask,
-        sprite_global.display->format->Bmask, 0);
+      img = SDL_CreateSurface(r.w, r.h, sprite_global.display->format);
     }
   SDL_BlitSurface(sprite_global.display,&r,img,0);
   sprintf(filename,"%05i.bmp",n++);

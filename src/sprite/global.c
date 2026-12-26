@@ -1,3 +1,4 @@
+#include "../sdl3_surface_compat.h"
 #include <assert.h>
 #ifdef LINUX
 #include <malloc.h>
@@ -123,16 +124,16 @@ void sprite_background_resize(int xsize, int ysize)
   if (sprite_global.bg_image)
     sprite_background_free();
   sprite_global.bg_mask = bitmask_create(xsize,ysize);
-  surf = SDL_CreateRGBSurface(0, xsize, ysize,
+  surf = CompatCreateRGBSurface(0, xsize, ysize,
                               32, 0xff000000, 0xff0000, 0xff00, 0x0);
   assert(surf);
-  sprite_global.bg_image = SDL_ConvertSurface(surf, sprite_global.display->format, 0);
-  SDL_FreeSurface(surf);
+  sprite_global.bg_image = SDL_ConvertSurface(surf, sprite_global.display->format);
+  SDL_DestroySurface(surf);
 }
 
 void sprite_background_free()
 {
-  SDL_FreeSurface(sprite_global.bg_image);
+  SDL_DestroySurface(sprite_global.bg_image);
   bitmask_free(sprite_global.bg_mask);
   sprite_global.bg_image = 0;
   sprite_global.bg_mask = 0;

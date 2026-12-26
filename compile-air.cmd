@@ -1,12 +1,16 @@
-/* compile-air.cmd -- Build Airstrike for ArcaOS */
+/* compile-air.cmd -- Build Airstrike (SDL3) for ArcaOS */
 parse source . . script
 scriptdir = filespec('D', script) || filespec('P', script)
 logfile = scriptdir || 'compile-air.log'
 
+'set UNIXROOT=C:'
+'set PATH=C:\usr\bin;%PATH%'
+'set C_INCLUDE_PATH=C:/usr/include;C:/usr/include/os2tk45'
+'set LIBRARY_PATH=C:/usr/lib'
 'set EMXOMFLD_TYPE=WLINK'
 'set EMXOMFLD_LINKER=wl.exe'
 'set EMXOMFLD_PRELINK=0'
 'cd ' || scriptdir || 'src'
-'make -f Makefile.os2 clean'
-'make -f Makefile.os2 2>&1 | tee ' || logfile
+'make -f Makefile.os2 clean > ' || logfile || ' 2>&1'
+'make -f Makefile.os2 >> ' || logfile || ' 2>&1'
 say 'Build log: ' || logfile

@@ -34,7 +34,12 @@ static void channel_set_pos(int channel, int x, int y)
     panning = 255;
   Mix_SetPanning(channel, 255 - panning, panning);
   d = (600 - y) / 3;
-  Mix_SetDistance(channel,d);
+  /* farther away is quieter */
+  if (d < 0)
+    d = 0;
+  else if (d > 255)
+    d = 255;
+  Mix_Volume(channel, (255 - d) * MIX_MAX_VOLUME / 255);
 }
 
 void sound_move_ear(int x, int y)
@@ -47,7 +52,7 @@ void sound_move_ear(int x, int y)
    playwav test program of SDL_mixer -- ulf*/
 int sound_setup()
 {
-  int audio_rate = MIX_DEFAULT_FREQUENCY;
+  int audio_rate = 22050;
   Uint16 audio_format = MIX_DEFAULT_FORMAT;
   int audio_channels = 1;
   if (Mix_OpenAudio(audio_rate, audio_format, audio_channels, 4096) < 0) 
@@ -82,7 +87,7 @@ void sound_effect(sound_t *s, int xpos, int ypos)
 	    }
 	  else
 	    {
-	      fprintf(stderr,"Could not open sound %s\n",s->filename);
+	      fprintf(stderr,"Could not open sound %s: %s\n",s->filename,SDL_GetError());
 	      s->init_ok = -1;
 	    }
 	}
@@ -117,7 +122,7 @@ void sound_source_set_sound(sound_source_t *source, sound_t *s)
 	    }
 	  else
 	    {
-	      fprintf(stderr,"Could not open sound %s\n",s->filename);
+	      fprintf(stderr,"Could not open sound %s: %s\n",s->filename,SDL_GetError());
 	      s->init_ok = -1;
 	    }
 	}

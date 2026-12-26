@@ -3,7 +3,7 @@
 #endif
 #include <stdlib.h>
 #include <assert.h>
-#include <SDL2/SDL_image.h>
+#include <SDL3_image/SDL_image.h>
 #include "sprite.h"
 #include "bitmask.h"
 
@@ -95,7 +95,7 @@ animation_t *animation_load(const char *image, int nr_pframes,
 	}
       prev = f;
     }
-  SDL_FreeSurface(source);
+  SDL_DestroySurface(source);
   return first;
 }
 

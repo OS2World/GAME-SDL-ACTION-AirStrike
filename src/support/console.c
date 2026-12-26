@@ -1,5 +1,5 @@
 #include <assert.h>
-#include <SDL2/SDL_image.h>
+#include <SDL3_image/SDL_image.h>
 #include "console.h"
 #include "sprite.h"
 #include "text.h"
@@ -26,8 +26,8 @@ void console_load_bg(char *filename)
 {
   SDL_Surface *tmp;
   assert(tmp  = IMG_Load(filename));
-  bg = SDL_ConvertSurfaceFormat(tmp, SDL_PIXELFORMAT_ARGB8888, 0);
-  SDL_FreeSurface(tmp);
+  bg = SDL_ConvertSurface(tmp, SDL_PIXELFORMAT_ARGB8888);
+  SDL_DestroySurface(tmp);
 }
 
 void console_draw()

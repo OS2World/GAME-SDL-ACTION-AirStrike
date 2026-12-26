@@ -1,12 +1,15 @@
 # Makefile.os2 -- Airstrike for ArcaOS (GCC 9.2 / kLIBC)
 CC      = gcc
+SDL3DIR ?= ../../../LIBs/LIB-SDL3
 CFLAGS  = -O2 -Wall \
           -I. -Isprite -Isupport -Isprite_types \
-          -I/@unixroot/usr/include \
-          -DINLINE=inline -DUSE_SOUND
+          -I/@unixroot/usr/include -mstackrealign \
+          -I$(SDL3DIR)/sdl3/include -I$(SDL3DIR)/addons/image/include \
+          -I$(SDL3DIR)/addons/mixer/include \
+          -DINLINE=inline -DUSE_SOUND -DSDL_RLEACCEL=0
 LDFLAGS = -Zomf -Zhigh-mem -Zmap
-LIBS    = /@unixroot/usr/lib/SDL2_dll.a /@unixroot/usr/lib/SDL2_image_dll.a \
-          /@unixroot/usr/lib/SDL2_mixer_dll.a -lm
+LIBS    = $(SDL3DIR)/addons/out/sdl3img.a $(SDL3DIR)/addons/out/sdl3mix.a \
+          $(SDL3DIR)/package/out/sdl3.a -lm
 
 TARGET  = ../airstrike.exe
 DEFFILE = air.def
@@ -27,7 +30,7 @@ SRCS = airstrike.c level.c mech.c players.c sound.c sprite_types.c \
        sprite_types/parachute.c sprite_types/puff.c \
        sprite_types/smoke.c sprite_types/zeppelin.c \
        support/console.c support/maths.c \
-       support/names.c support/text.c
+       support/names.c support/text.c sdl3_mixer_compat.c
 
 OBJS = $(SRCS:.c=.obj)
 
@@ -35,7 +38,10 @@ OBJS = $(SRCS:.c=.obj)
 HDRS = sprite/sprite.h sprite/dirty.h sprite/bitmask.h \
        airstrike.h config.h sound.h
 
-all: $(TARGET)
+all: $(TARGET) dlls
+
+dlls:
+	cp $(SDL3DIR)/sdl3.dll $(SDL3DIR)/addons/sdl3img.dll $(SDL3DIR)/addons/sdl3mix.dll ..
 
 $(TARGET): $(OBJS) $(DEFFILE)
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(DEFFILE) $(LIBS)

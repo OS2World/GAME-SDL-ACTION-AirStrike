@@ -1,4 +1,8 @@
-#include <SDL2/SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <SDL3/SDL.h>
 #ifdef LINUX
 #include <malloc.h>
 #else
@@ -34,7 +38,7 @@ struct keyboard_controller
 
 static void keyboard_update(controller_t *c)
 {
-  const Uint8 *keys;
+  const bool *keys;
   int i = 0;
   int player;
   struct keyboard_controller *kc;
@@ -51,7 +55,7 @@ static void keyboard_update(controller_t *c)
       keys = SDL_GetKeyboardState(NULL);
       for (i=0;player_keymap[player][i][0] != 0;i++)
 	{
-	  if (keys[SDL_GetScancodeFromKey(player_keymap[player][i][0])])
+	  if (keys[SDL_GetScancodeFromKey(player_keymap[player][i][0], NULL)])
 	    {
 	      sprite_signal(c->target,player_keymap[player][i][1],0);
 	      kc->key_waspressed[i] = 1;
