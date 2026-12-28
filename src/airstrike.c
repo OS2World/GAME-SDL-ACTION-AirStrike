@@ -109,6 +109,41 @@ static void toggle_fullscreen(void)
   setup_display_surface();
 }
 
+/* Alt+Enter toggles full screen.  Returns 1 if the event was that key.  The
+   picture is kept, because some screens wait for a key without redrawing. */
+static int alt_enter(const SDL_Event *event)
+{
+  SDL_Surface *keep, *ws;
+  SDL_Rect r;
+
+  if (event->type != SDL_EVENT_KEY_DOWN || !(event->key.mod & SDL_KMOD_ALT) ||
+      (event->key.key != SDLK_RETURN && event->key.key != SDLK_KP_ENTER))
+    return 0;
+  if (event->key.repeat)
+    return 1;
+
+  keep = SDL_DuplicateSurface(sprite_global.display);
+  toggle_fullscreen();
+  sprite_dirty_all();
+  sprite_bg_dirty_all();
+  if (keep)
+    {
+      SDL_BlitSurface(keep, NULL, sprite_global.display, NULL);
+      ws = SDL_GetWindowSurface(sprite_global.window);
+      if (backbuf && ws)
+        {
+          r.x = (ws->w - backbuf->w) / 2;
+          r.y = (ws->h - backbuf->h) / 2;
+          r.w = backbuf->w;
+          r.h = backbuf->h;
+          SDL_BlitSurface(backbuf, NULL, ws, &r);
+        }
+      SDL_UpdateWindowSurface(sprite_global.window);
+      SDL_DestroySurface(keep);
+    }
+  return 1;
+}
+
 static int general_setup(void)
 {
   int i;
@@ -246,6 +281,8 @@ static int process_events(void)
   int ret = 1;
   while ( SDL_PollEvent(&event) ) 
     {
+      if (alt_enter(&event))
+	continue;
       switch (event.type) 
 	{
 	case SDL_EVENT_QUIT: 
@@ -278,6 +315,8 @@ static int wait_for_key(void)
     {
       while ( SDL_PollEvent(&event) ) 
 	{
+	  if (alt_enter(&event))
+	    continue;
 	  switch (event.type) 
 	    {
 	    case SDL_EVENT_QUIT: 
