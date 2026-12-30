@@ -19,10 +19,12 @@
 
 void dirty_setup(int xsize, int ysize);
 /* Fullscreen back-buffer: set to the actual window surface when the game
-   render surface (target) is smaller than the window. dirty_update will blit
-   the render surface centered onto real_screen before presenting. Pass NULL
+   render surface (target) is smaller than the window. dirty_update will scale
+   the render surface onto real_screen before presenting. Pass NULL
    to restore direct (windowed) mode. */
 void dirty_set_real_screen(SDL_Surface *s);
+/* Scale target onto the real screen; only valid while one is set. */
+void dirty_scale(SDL_Surface *target);
 void dirty_rect(SDL_Rect *r);
 void dirty_all();
 void dirty_rect_bg(SDL_Rect *r);

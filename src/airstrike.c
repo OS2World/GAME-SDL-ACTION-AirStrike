@@ -53,7 +53,7 @@ static void atexit_cleanup(void)
 
 /* Set up display and tell dirty.c about the real window surface.
    In fullscreen the window surface may be larger than the game resolution, so
-   we render into an 800x600 back buffer (backbuf) and blit it centered. */
+   we render into an 800x600 back buffer (backbuf) and scale it up. */
 static void setup_display_surface(void)
 {
   SDL_Surface *ws = SDL_GetWindowSurface(sprite_global.window);
@@ -62,7 +62,7 @@ static void setup_display_surface(void)
   if ((displayflags & SDL_WINDOW_FULLSCREEN) && (ws->w != screen_w || ws->h != screen_h))
     {
       /* Fullscreen back-buffer mode: game renders into backbuf, dirty.c
-         blits it centered onto ws each frame. */
+         scales it onto ws each frame. */
       SDL_FillSurfaceRect(ws, NULL, 0);
       backbuf = SDL_CreateSurface(screen_w, screen_h, ws->format);
       assert(backbuf);
@@ -113,8 +113,7 @@ static void toggle_fullscreen(void)
    picture is kept, because some screens wait for a key without redrawing. */
 static int alt_enter(const SDL_Event *event)
 {
-  SDL_Surface *keep, *ws;
-  SDL_Rect r;
+  SDL_Surface *keep;
 
   if (event->type != SDL_EVENT_KEY_DOWN || !(event->key.mod & SDL_KMOD_ALT) ||
       (event->key.key != SDLK_RETURN && event->key.key != SDLK_KP_ENTER))
@@ -129,15 +128,8 @@ static int alt_enter(const SDL_Event *event)
   if (keep)
     {
       SDL_BlitSurface(keep, NULL, sprite_global.display, NULL);
-      ws = SDL_GetWindowSurface(sprite_global.window);
-      if (backbuf && ws)
-        {
-          r.x = (ws->w - backbuf->w) / 2;
-          r.y = (ws->h - backbuf->h) / 2;
-          r.w = backbuf->w;
-          r.h = backbuf->h;
-          SDL_BlitSurface(backbuf, NULL, ws, &r);
-        }
+      if (backbuf)
+        dirty_scale(backbuf);
       SDL_UpdateWindowSurface(sprite_global.window);
       SDL_DestroySurface(keep);
     }

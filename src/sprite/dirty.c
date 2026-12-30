@@ -12,6 +12,27 @@ void dirty_set_real_screen(SDL_Surface *s)
   real_screen = s;
 }
 static int all_dirty[2] = {1,1};
+
+/* Stretch the render surface over real_screen, as large as fits without
+   distorting it.  Whatever is left over at the sides stays black. */
+void dirty_scale(SDL_Surface *target)
+{
+  SDL_Rect dst;
+
+  if (real_screen->w * target->h <= real_screen->h * target->w)
+    {
+      dst.w = real_screen->w;
+      dst.h = target->h * real_screen->w / target->w;
+    }
+  else
+    {
+      dst.h = real_screen->h;
+      dst.w = target->w * real_screen->h / target->h;
+    }
+  dst.x = (real_screen->w - dst.w) / 2;
+  dst.y = (real_screen->h - dst.h) / 2;
+  SDL_BlitSurfaceScaled(target, NULL, real_screen, &dst, SDL_SCALEMODE_NEAREST);
+}
 /*
   The mask at dirty_mask[drawto] contains the tiles
   currently made dirty by drawing.
@@ -192,14 +213,7 @@ void dirty_update(SDL_Surface *target)
   if (all_dirty[1 - drawto])
     {
       if (real_screen)
-        {
-          SDL_Rect dst;
-          dst.x = (real_screen->w - target->w) / 2;
-          dst.y = (real_screen->h - target->h) / 2;
-          dst.w = target->w;
-          dst.h = target->h;
-          SDL_BlitSurface(target, NULL, real_screen, &dst);
-        }
+        dirty_scale(target);
       SDL_UpdateWindowSurface(sprite_global.window);
       all_dirty[1 - drawto] = 0;
     }
@@ -212,12 +226,7 @@ void dirty_update(SDL_Surface *target)
 	update_row(target,i);
       if (real_screen)
         {
-          SDL_Rect dst;
-          dst.x = (real_screen->w - target->w) / 2;
-          dst.y = (real_screen->h - target->h) / 2;
-          dst.w = target->w;
-          dst.h = target->h;
-          SDL_BlitSurface(target, NULL, real_screen, &dst);
+          dirty_scale(target);
           SDL_UpdateWindowSurface(sprite_global.window);
         }
       else
